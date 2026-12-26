@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isPoster() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['owner', 'agent'];
+    }
+
+    function isAcceptedPair(pairId) {
+      return exists(/databases/$(database)/documents/housemateRequests/$(pairId))
+        && get(/databases/$(database)/documents/housemateRequests/$(pairId)).data.status == 'accepted'
+        && request.auth.uid in get(/databases/$(database)/documents/housemateRequests/$(pairId)).data.participantIds;
+    }
+
+    // Unique User ID lookup (SRS 4.1.3 REQ-1/2).
+    // `get` allows checking handle availability and User ID sign-in without listing all users.
+    match /usernames/{usernameLower} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && usernameLower.matches('^[a-z0-9_.-]{3,30}$')
+        && !exists(/databases/$(database)/documents/usernames/$(usernameLower));
+      allow update: if false;
+      allow delete: if isOwner(resource.data.uid);
+    }
+
+    // Member profiles visible to signed-in users (NO email or phone stored here — Privacy SRS 6.6)
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role in ['tenant', 'owner', 'agent']
+        && !('phone' in request.resource.data)
+        && !('email' in request.resource.data);
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role == resource.data.role
+        && !('phone' in request.resource.data)
+        && !('email' in request.resource.data);
+      allow delete: if isOwner(userId);
+
+      // Private bookmarked properties
+      match /favorites/{propertyId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Owner-only private contact record (email + WhatsApp phone)
+    match /privateProfiles/{userId} {
+      allow read, create, update, delete: if isOwner(userId);
+    }
+
+    // Rental listings in Selangor ONLY (SRS 2.5, 4.3, 5.5)
+    match /properties/{propertyId} {
+      allow read: if true;
+      allow create: if isPoster()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.state == 'Selangor'
+        && request.resource.data.purpose == 'Rent'
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.location is string
+        && request.resource.data.location.size() > 0
+        && request.resource.data.imageUrls is list
+        && request.resource.data.imageUrls.size() >= 1
+        && request.resource.data.imageUrls.size() <= 6;
+      allow update: if isPoster()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.state == 'Selangor'
+        && request.resource.data.purpose == 'Rent'
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.imageUrls is list
+        && request.resource.data.imageUrls.size() >= 1
+        && request.resource.data.imageUrls.size() <= 6;
+      allow delete: if signedIn()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Housemate connection requests (pairId = sorted(uidA, uidB).join('__'))
+    match /housemateRequests/{pairId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.participantIds;
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.participantIds is list
+        && request.resource.data.participantIds.size() == 2
+        && request.auth.uid in request.resource.data.participantIds
+        && request.resource.data.toUid in request.resource.data.participantIds
+        && request.resource.data.status == 'pending'
+        && !('fromPhone' in request.resource.data)
+        && !('toPhone' in request.resource.data);
+      allow update: if signedIn()
+        && resource.data.toUid == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.participantIds == resource.data.participantIds
+        && request.resource.data.fromUid == resource.data.fromUid
+        && request.resource.data.toUid == resource.data.toUid;
+      allow delete: if signedIn()
+        && request.auth.uid in resource.data.participantIds;
+    }
+
+    // Mutual-consent contact number sharing (SRS 4.4.3 REQ-4)
+    // Document ID: {ownerUid}__{viewerUid}
+    match /contactShares/{shareId} {
+      allow read: if signedIn()
+        && (resource.data.ownerUid == request.auth.uid
+          || (resource.data.viewerUid == request.auth.uid
+            && isAcceptedPair(resource.data.pairId)));
+      allow create, update: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.viewerUid is string
+        && request.resource.data.pairId is string
+        && request.resource.data.phone is string;
+      allow delete: if signedIn()
+        && (resource.data.ownerUid == request.auth.uid
+          || resource.data.viewerUid == request.auth.uid);
+    }
+
+    // Suspicious listing reports (SRS 5.2)
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.propertyId is string
+        && request.resource.data.reason is string
+        && request.resource.data.status == 'open';
+      allow read: if signedIn()
+        && resource.data.reporterUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

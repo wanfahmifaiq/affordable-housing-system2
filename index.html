@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Affordable Housing System (AHS) — helping undergraduate students find affordable rental homes and compatible housemates in Selangor, Malaysia.">
+  <meta name="theme-color" content="#38614d">
+  <title>Affordable Housing System | Selangor Student Rentals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+
+  <!-- Offline connectivity banner (SRS 3.4.1 / 3.4.5) -->
+  <div id="offlineBanner" class="system-banner warning hidden" role="alert">
+    <span>⚠ You are currently offline. Some live updates and Firebase actions are paused until your connection returns.</span>
+    <button type="button" class="banner-action" id="retryConnectionBtn">Retry</button>
+  </div>
+
+  <!-- Demo sandbox role bar (shown ONLY when Firebase is not yet configured) -->
+  <div id="demoBar" class="demo-bar hidden" role="region" aria-label="Demo mode switcher">
+    <div class="demo-bar-inner">
+      <span class="demo-badge">DEMO MODE</span>
+      <span class="demo-text">Previewing with sample Selangor data. Test any role:</span>
+      <div class="demo-roles" role="group" aria-label="Switch demo role">
+        <button type="button" class="demo-role-btn" data-demo-role="guest">Guest</button>
+        <button type="button" class="demo-role-btn" data-demo-role="tenant">Student (Nurul)</button>
+        <button type="button" class="demo-role-btn" data-demo-role="owner">Owner (Razak)</button>
+        <button type="button" class="demo-role-btn" data-demo-role="agent">Agent (Farah)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <a class="brand" href="#home" data-view="home" aria-label="AHS Home">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>AHS <small>Selangor Student Rentals</small></span>
+    </a>
+
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mainNav">
+      <span class="menu-icon" aria-hidden="true"></span>
+    </button>
+
+    <nav id="mainNav" aria-label="Primary navigation">
+      <button type="button" class="nav-link active" data-view="home">Home</button>
+      <button type="button" class="nav-link" data-view="properties">Find housing</button>
+      <button type="button" class="nav-link" data-view="housemates">
+        Housemates
+        <span id="navRequestBadge" class="nav-badge hidden" aria-label="pending requests">0</span>
+      </button>
+      <button type="button" class="nav-link" data-view="calculator">Budget</button>
+      <button type="button" class="nav-link" data-view="dashboard">Dashboard</button>
+      <button type="button" class="nav-link nav-link-subtle" id="openHelpNavBtn">Help</button>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="user-chip hidden" id="userChip" data-view="profile" title="Manage profile">
+        <span id="headerAvatar" class="mini-avatar" aria-hidden="true">U</span>
+        <span class="user-chip-text">
+          <span id="userLabel" class="user-label">Guest</span>
+          <span id="roleBadge" class="role-badge hidden"></span>
+        </span>
+      </button>
+      <button type="button" class="btn btn-outline btn-small" id="authButton">Sign in</button>
+    </div>
+  </header>
+  <div id="navBackdrop" class="nav-backdrop hidden" aria-hidden="true"></div>
+
+  <main id="mainContent">
+    <!-- ==================== 1. HOME VIEW ==================== -->
+    <section id="homeView" class="view active" aria-label="Home">
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">SELANGOR RENTAL PLATFORM · UPM PROJECT</span>
+          <h1>Find a home that fits <em>your student budget.</em></h1>
+          <p>Compare verified-ready rental units across Selangor, check nearby MRT, KTM &amp; LRT access, combine budgets with compatible housemates, and chat directly on WhatsApp.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" data-view="properties">Explore Selangor rentals <span aria-hidden="true">→</span></button>
+            <button type="button" class="btn btn-light" data-view="housemates">Find housemates</button>
+          </div>
+          <div class="hero-meta">
+            <span><span class="live-dot" aria-hidden="true"></span> Rental properties in Selangor, Malaysia only</span>
+            <span aria-hidden="true">·</span>
+            <span>Built for undergraduate students</span>
+          </div>
+        </div>
+
+        <aside class="hero-card" aria-label="Sample combined student rental budget">
+          <div class="hero-card-top">
+            <span class="mini-label">SAMPLE COMBINED BUDGET</span>
+            <span class="pill-soft">2 Housemates</span>
+          </div>
+          <div class="budget-amount">RM 1,100 <small>/ month total</small></div>
+          <div class="progress-track" aria-hidden="true"><span style="width:72%"></span></div>
+          <div class="budget-row"><span>Your monthly share</span><strong>RM 550</strong></div>
+          <div class="budget-row"><span>Housemate's share</span><strong>RM 550</strong></div>
+          <div class="budget-row"><span>Est. rent (2-bed Bangi)</span><strong class="green">RM 950</strong></div>
+          <div class="budget-row"><span>Utilities &amp; Wi-Fi buffer</span><strong>RM 150</strong></div>
+          <div class="match-pill">✓ Unlocks whole apartments near KTM &amp; MRT</div>
+        </aside>
+      </div>
+
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">CORE FEATURES</span>
+            <h2>Everything for student renting, in one place.</h2>
+          </div>
+          <p>From solo rooms near campus to shared apartments along Selangor rail lines — organized for quick comparison.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <h3>Smart Selangor filtering</h3>
+            <p>Filter rental listings simultaneously by town, min/max budget, house type, bedrooms, and nearby public transport.</p>
+            <button type="button" class="text-link" data-view="properties">Browse rentals →</button>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h3>Housemate matching</h3>
+            <p>Find students with matching budgets, preferred towns, and study habits. Phone numbers stay private until both accept.</p>
+            <button type="button" class="text-link" data-view="housemates">Explore matches →</button>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="8" y1="10" y2="10"/><line x1="12" x2="12" y1="10" y2="10"/><line x1="16" x2="16" y1="10" y2="10"/><line x1="8" x2="12" y1="14" y2="14"/><line x1="16" x2="16" y1="14" y2="14"/><line x1="8" x2="16" y1="18" y2="18"/></svg>
+            </div>
+            <h3>Combined budget planner</h3>
+            <p>Pool budgets with accepted housemates, estimate shared rent &amp; utilities, and jump straight to units you can afford.</p>
+            <button type="button" class="text-link" data-view="calculator">Plan your budget →</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="section section-tinted">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">HOW IT WORKS</span>
+            <h2>Three straightforward steps.</h2>
+          </div>
+          <p>Safety reminders are built into every listing and match so you stay informed before paying a deposit.</p>
+        </div>
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h3>Create your profile</h3>
+            <p>Register as a Tenant (student), Property Owner, or Agent with a unique User ID and WhatsApp contact number.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h3>Filter &amp; match</h3>
+            <p>Browse Selangor rental listings or send housemate connection requests to combine your monthly rental budget.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h3>Verify &amp; connect</h3>
+            <p>Review full property specs, public transport, and safety tips — then message the owner or accepted match on WhatsApp.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-band">
+        <div>
+          <span class="eyebrow">FOR OWNERS &amp; AGENTS</span>
+          <h2>Have a student-friendly rental unit in Selangor?</h2>
+          <p class="cta-sub">Upload up to 6 photos, square footage, amenities, facilities, and nearby rail or bus access.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="homePostPropertyBtn">Post a property →</button>
+      </section>
+    </section>
+
+    <!-- ==================== 2. PROPERTIES DIRECTORY VIEW ==================== -->
+    <section id="propertiesView" class="view" aria-label="Find housing in Selangor">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">SELANGOR RENTAL DIRECTORY</span>
+          <h1>Find your next place.</h1>
+          <p>Browse rental units across Selangor, Malaysia. Filtered strictly for student renting.</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn btn-outline" id="useCombinedBudgetBtn" title="Filter using your saved or combined budget">Use my budget</button>
+          <button type="button" class="btn btn-primary" id="addPropertyBtn">＋ Post a property</button>
+        </div>
+      </div>
+
+      <!-- Active combined budget filter indicator -->
+      <div id="combinedBudgetBanner" class="notice notice-accent hidden">
+        <span id="combinedBudgetBannerText"></span>
+        <button type="button" class="text-link" id="dismissCombinedBannerBtn">Dismiss</button>
+      </div>
+
+      <!-- Filter Panel (SRS 4.2) -->
+      <form id="propertyFilterForm" class="filter-panel" novalidate>
+        <div class="filter-row-main">
+          <label>
+            Selangor area
+            <select id="filterArea">
+              <option value="">All Selangor areas</option>
+            </select>
+          </label>
+          <label>
+            Keyword
+            <input id="searchKeyword" type="search" placeholder="Title, condo, MRT, UPM...">
+          </label>
+          <label>
+            Min rent (RM)
+            <input id="minRent" type="number" min="0" step="50" placeholder="0">
+          </label>
+          <label>
+            Max rent (RM)
+            <input id="maxRent" type="number" min="0" step="50" placeholder="Any">
+          </label>
+          <button type="submit" class="btn btn-primary filter-button" id="filterBtn">Search</button>
+        </div>
+
+        <div class="filter-row-secondary">
+          <label>
+            House type
+            <select id="propertyType">
+              <option value="">All types</option>
+              <option value="Room">Room</option>
+              <option value="Studio">Studio</option>
+              <option value="Apartment">Apartment</option>
+              <option value="Condominium">Condominium</option>
+              <option value="Terrace House">Terrace House</option>
+              <option value="Townhouse">Townhouse</option>
+            </select>
+          </label>
+          <label>
+            Bedrooms
+            <select id="filterBedrooms">
+              <option value="">Any bedrooms</option>
+              <option value="1">1+ bedroom</option>
+              <option value="2">2+ bedrooms</option>
+              <option value="3">3+ bedrooms</option>
+              <option value="4">4+ bedrooms</option>
+            </select>
+          </label>
+          <label>
+            Nearby transport
+            <select id="filterTransport">
+              <option value="">Any transport</option>
+              <option value="MRT">MRT</option>
+              <option value="KTM">KTM</option>
+              <option value="LRT">LRT</option>
+              <option value="Bus">Bus / Smart Selangor</option>
+              <option value="Campus">Walking to Campus</option>
+            </select>
+          </label>
+          <label>
+            Sort by
+            <select id="sortProperties">
+              <option value="newest">Newest updated</option>
+              <option value="price-asc">Rent: Low to High</option>
+              <option value="price-desc">Rent: High to Low</option>
+              <option value="size-desc">Size: Largest first</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-outline filter-button" id="clearFilters">Reset</button>
+        </div>
+
+        <div class="filter-toggles">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="filterAvailableOnly" checked>
+            <span>Show available units only</span>
+          </label>
+          <span class="filter-hint">Prices displayed in Malaysian Ringgit (MYR) per month.</span>
+        </div>
+      </form>
+
+      <div class="results-line">
+        <span id="propertyCount" aria-live="polite">Loading listings…</span>
+        <button type="button" class="text-link" id="refreshPropertiesBtn">↻ Refresh listings</button>
+      </div>
+
+      <div id="propertyGrid" class="property-grid" aria-live="polite"></div>
+
+      <div class="safety-strip">
+        <strong>Safety reminder:</strong> Always verify property ownership, availability, and tenancy terms before making any payment. Never transfer booking deposits before viewing the unit or confirming the owner's legitimacy.
+      </div>
+    </section>
+
+    <!-- ==================== 3. PROPERTY DETAILS VIEW (SRS 4.5) ==================== -->
+    <section id="propertyDetailView" class="view" aria-label="Property details">
+      <div class="detail-topbar">
+        <button type="button" class="btn btn-outline btn-small" id="backToListingsBtn">← Back to listings</button>
+        <div class="detail-topbar-actions">
+          <button type="button" class="btn btn-outline btn-small" id="detailFavoriteBtn">♡ Save listing</button>
+          <button type="button" class="btn btn-outline btn-small btn-danger-outline" id="detailReportBtn">⚑ Report listing</button>
+        </div>
+      </div>
+      <div id="propertyDetailContent" class="detail-layout"></div>
+    </section>
+
+    <!-- ==================== 4. HOUSEMATES VIEW (SRS 4.4) ==================== -->
+    <section id="housematesView" class="view" aria-label="Housemate Finder">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">SHARED LIVING · SELANGOR</span>
+          <h1>Find a compatible housemate.</h1>
+          <p>Match on budget, preferred town, and lifestyle. Phone numbers remain hidden until both users accept.</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn btn-outline" data-view="calculator">Combined budget</button>
+          <button type="button" class="btn btn-primary" id="editProfileFromHousematesBtn">Edit my preferences</button>
+        </div>
+      </div>
+
+      <!-- Auth gate for guests (SRS 5.5 Rule 1) -->
+      <div id="housematesAuthGate" class="auth-gate hidden">
+        <div class="auth-gate-card">
+          <span class="eyebrow">ACCOUNT REQUIRED</span>
+          <h2>Sign in to discover compatible housemates</h2>
+          <p>To protect student privacy, housemate profiles, connection requests, and combined budget planning are available only to signed-in members.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="housemateGateSignIn">Sign in / Register</button>
+            <button type="button" class="btn btn-outline" data-view="home">Back to home</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="housematesContent">
+        <!-- Incoming / Sent / Accepted Requests panel -->
+        <div id="requestsBanner" class="requests-panel hidden">
+          <div class="requests-panel-header">
+            <div>
+              <span class="eyebrow">NOTIFICATIONS &amp; REQUESTS</span>
+              <h2 id="requestsHeading">Connection requests</h2>
+            </div>
+            <div class="tab-pills" role="tablist">
+              <button type="button" class="tab-pill active" data-req-tab="incoming" role="tab">Incoming <span id="incomingCount" class="pill-count">0</span></button>
+              <button type="button" class="tab-pill" data-req-tab="accepted" role="tab">Accepted <span id="acceptedCount" class="pill-count">0</span></button>
+              <button type="button" class="tab-pill" data-req-tab="sent" role="tab">Sent <span id="sentCount" class="pill-count">0</span></button>
+            </div>
+          </div>
+          <div id="requestsList" class="requests-list"></div>
+        </div>
+
+        <!-- Combined Budget Quick Bar (SRS 5.5 Rules 5–7) -->
+        <div id="combinedGroupBar" class="combined-group-bar hidden">
+          <div>
+            <span class="eyebrow">YOUR COMBINED HOUSEMATE GROUP</span>
+            <div class="combined-summary-line">
+              <strong id="combinedGroupTotal">RM 0</strong>
+              <span class="muted" id="combinedGroupMeta"></span>
+            </div>
+          </div>
+          <div class="combined-bar-actions">
+            <button type="button" class="btn btn-primary btn-small" id="searchByGroupBudgetBtn">Find units within combined budget →</button>
+            <button type="button" class="btn btn-outline btn-small" id="clearGroupSelectionBtn">Clear group</button>
+          </div>
+        </div>
+
+        <!-- Housemate Filter Panel (SRS 4.4.2) -->
+        <form id="housemateFilterForm" class="filter-panel hm-filter-panel" novalidate>
+          <div class="filter-row-hm">
+            <label>
+              Preferred Selangor area
+              <select id="hmAreaFilter">
+                <option value="">All Selangor areas</option>
+              </select>
+            </label>
+            <label>
+              Min budget (RM)
+              <input id="hmMinBudget" type="number" min="0" step="50" placeholder="Any">
+            </label>
+            <label>
+              Max budget (RM)
+              <input id="hmMaxBudget" type="number" min="0" step="50" placeholder="Any">
+            </label>
+            <label>
+              Housing preference
+              <select id="hmHousingFilter">
+                <option value="">Any type</option>
+                <option value="Room">Room</option>
+                <option value="Studio">Studio</option>
+                <option value="Apartment">Apartment</option>
+                <option value="Condominium">Condominium</option>
+                <option value="Terrace House">Terrace House</option>
+                <option value="Townhouse">Townhouse</option>
+              </select>
+            </label>
+            <label>
+              Gender preference
+              <select id="hmGenderFilter">
+                <option value="">Any</option>
+                <option value="any">No preference</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary filter-button">Filter</button>
+            <button type="button" class="btn btn-outline filter-button" id="hmResetBtn">Reset</button>
+          </div>
+        </form>
+
+        <div class="notice">
+          <strong>Privacy &amp; safety:</strong> Compatibility scores use budget tolerance (±RM 250 adjustable rule), location, housing type, and lifestyle tags for reference only. Meet potential housemates in safe public locations on campus before signing a tenancy agreement.
+        </div>
+
+        <div class="results-line">
+          <span id="housemateCount" aria-live="polite">Loading profiles…</span>
+          <span class="muted tiny">Click "+ Group" on accepted matches to combine budgets</span>
+        </div>
+
+        <div id="housemateGrid" class="match-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. BUDGET & COMBINED CALCULATOR VIEW ==================== -->
+    <section id="calculatorView" class="view" aria-label="Affordability and Combined Budget Calculator">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">BUDGET &amp; COST SPLITTER</span>
+          <h1>Plan your monthly rental budget.</h1>
+          <p>Check solo affordability or combine budgets with up to 6 housemates to unlock better Selangor rentals.</p>
+        </div>
+      </div>
+
+      <div class="calculator-layout">
+        <!-- Solo + Split Calculator -->
+        <form id="budgetForm" class="panel form-panel" novalidate>
+          <div class="panel-header-inline">
+            <div>
+              <h2>Monthly affordability</h2>
+              <p class="muted">Amounts in Malaysian Ringgit (RM).</p>
+            </div>
+            <span class="pill-soft">Live estimate</span>
+          </div>
+
+          <div class="two-fields">
+            <label>
+              Monthly income / allowance (RM)
+              <input id="income" type="number" min="0" step="10" value="1500" required>
+            </label>
+            <label>
+              Other monthly expenses (RM)
+              <input id="expenses" type="number" min="0" step="10" value="500" required>
+            </label>
+          </div>
+
+          <div class="two-fields">
+            <label>
+              Monthly unit rent (RM)
+              <input id="rentCost" type="number" min="0" step="10" value="900" required>
+            </label>
+            <label>
+              Utilities &amp; internet (RM)
+              <input id="otherHousing" type="number" min="0" step="10" value="160" required>
+            </label>
+          </div>
+
+          <label>
+            Split housing costs among how many people?
+            <div class="range-row">
+              <input id="splitCount" type="range" min="1" max="6" value="2">
+              <strong id="splitCountLabel">2 people</strong>
+            </div>
+          </label>
+
+          <div class="calc-actions">
+            <button type="submit" class="btn btn-primary">Recalculate</button>
+            <button type="button" class="btn btn-outline" id="findWithinAffordBtn">Find units at this rent →</button>
+          </div>
+        </form>
+
+        <!-- Result Panel -->
+        <div class="panel result-panel" id="budgetResult" aria-live="polite">
+          <span class="eyebrow">YOUR MONTHLY SHARE</span>
+          <div class="result-number" id="remainingAmount">RM 470.00</div>
+          <p class="muted" id="remainingSub">Estimated buffer remaining after your share of housing and expenses.</p>
+
+          <!-- Breakdown bar -->
+          <div class="stacked-bar" aria-hidden="true">
+            <span id="barHousing" class="bar-seg seg-housing" style="width:35%"></span>
+            <span id="barExpenses" class="bar-seg seg-expenses" style="width:33%"></span>
+            <span id="barBuffer" class="bar-seg seg-buffer" style="width:32%"></span>
+          </div>
+          <div class="bar-legend">
+            <span><i class="dot dot-housing"></i> Your housing</span>
+            <span><i class="dot dot-expenses"></i> Other expenses</span>
+            <span><i class="dot dot-buffer"></i> Remaining</span>
+          </div>
+
+          <div class="result-divider"></div>
+          <div class="budget-row"><span>Your income / allowance</span><strong id="resultIncome">RM 1,500.00</strong></div>
+          <div class="budget-row"><span>Other expenses</span><strong id="resultExpenses">RM 500.00</strong></div>
+          <div class="budget-row"><span>Total unit cost (rent + utilities)</span><strong id="resultTotalUnit">RM 1,060.00</strong></div>
+          <div class="budget-row"><span>Your share (<span id="resultPeople">2</span> people)</span><strong id="resultHousing">RM 530.00</strong></div>
+
+          <div id="affordabilityMessage" class="result-message"></div>
+          <p class="tiny muted calc-disclaimer">Illustrative planning estimate only — not financial advice. Remember security deposits (typically 2 months' rent + 0.5 month utilities), transport, and food.</p>
+        </div>
+      </div>
+
+      <!-- Combined Housemate Budget Section (SRS 5.5 Rules 5–7) -->
+      <div class="panel combined-panel">
+        <div class="requests-panel-header">
+          <div>
+            <span class="eyebrow">COMBINED BUDGET BUILDER</span>
+            <h2>Pool budgets with housemates</h2>
+            <p class="muted">Select up to 5 compatible housemates (6 total including you) to calculate your combined Selangor rental budget.</p>
+          </div>
+          <div class="combined-total-box">
+            <span class="mini-label">TOTAL COMBINED BUDGET</span>
+            <div class="combined-total-num" id="calcCombinedTotal">RM 0.00</div>
+          </div>
+        </div>
+        <div id="combinedBudgetBuilder" class="combined-builder-body"></div>
+        <div class="combined-builder-footer">
+          <span class="tiny muted">Maximum group size is set to 6 people for this prototype (SRS TBD-2) and sums each member's saved monthly budget (SRS TBD-7).</span>
+          <button type="button" class="btn btn-primary" id="searchFromCalcCombinedBtn">Search Selangor rentals with combined budget →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. DASHBOARD VIEW ==================== -->
+    <section id="dashboardView" class="view" aria-label="Account Dashboard">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">YOUR ACCOUNT</span>
+          <h1>Dashboard</h1>
+          <p id="dashboardSubtitle">Manage your profile, housemate requests, saved homes, and listings.</p>
+        </div>
+        <div class="heading-actions" id="dashboardTopActions"></div>
+      </div>
+
+      <div id="dashboardContent" class="dashboard-wrapper"></div>
+    </section>
+
+    <!-- ==================== 7. PROFILE MANAGEMENT VIEW (SRS 4.6) ==================== -->
+    <section id="profileView" class="view" aria-label="Profile Management">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">PROFILE MANAGEMENT</span>
+          <h1>Your profile &amp; preferences.</h1>
+          <p>Keep your contact details and housing preferences up to date for better matches.</p>
+        </div>
+        <button type="button" class="btn btn-outline" data-view="home">← Back to home</button>
+      </div>
+      <div id="profilePageContent" class="profile-layout"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-col-main">
+      <div class="footer-brand"><span class="brand-mark" aria-hidden="true">A</span><strong>Affordable Housing System (AHS)</strong></div>
+      <p>Universiti Putra Malaysia · SRS v1.0 (Selangor Student Rental Prototype)</p>
+    </div>
+    <div class="footer-links">
+      <button type="button" class="text-link" data-view="properties">Browse rentals</button>
+      <button type="button" class="text-link" data-view="housemates">Housemates</button>
+      <button type="button" class="text-link" id="openHelpFooterBtn">Online Help &amp; Safety</button>
+    </div>
+    <p class="tiny footer-disclaimer">Property listings and housemate profiles are provided for reference purposes and do not guarantee legitimacy, availability, or safety. Always verify ownership, contracts, and payment requests independently before transferring money.</p>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Auth Dialog (SRS 4.1) -->
+  <dialog id="authDialog" class="modal" aria-labelledby="authTitle">
+    <div class="modal-close-row">
+      <button type="button" class="icon-button" data-close-dialog="authDialog" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-content">
+      <span class="eyebrow" id="authEyebrow">WELCOME BACK</span>
+      <h2 id="authTitle">Sign in to AHS</h2>
+      <p class="modal-sub" id="authSub">Use your registered Email or User ID and password.</p>
+
+      <div id="authErrorBox" class="form-alert hidden" role="alert"></div>
+
+      <form id="authForm" class="stack-form" novalidate>
+        <!-- Login identifier -->
+        <label id="loginIdLabel">
+          Email or User ID
+          <input id="authIdentifier" type="text" autocomplete="username" placeholder="e.g. name@example.com or nurul_upm">
+        </label>
+
+        <!-- Register-only fields -->
+        <div id="registerFields" class="stack-form hidden">
+          <div class="two-fields">
+            <label>
+              Full name <span class="req">*</span>
+              <input id="authName" type="text" autocomplete="name" maxlength="70" placeholder="e.g. Nurul Aisyah">
+            </label>
+            <label>
+              Unique User ID <span class="req">*</span>
+              <input id="authUserId" type="text" maxlength="30" placeholder="e.g. nurul_upm" pattern="[a-zA-Z0-9_.-]{3,30}">
+            </label>
+          </div>
+          <label>
+            Email address <span class="req">*</span>
+            <input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com">
+          </label>
+          <div class="two-fields">
+            <label>
+              WhatsApp / Contact no. <span class="req">*</span>
+              <input id="authPhone" type="tel" autocomplete="tel" placeholder="Enter your own number (e.g. 01X-XXXXXXX)">
+            </label>
+            <label>
+              Account role <span class="req">*</span>
+              <select id="authRole">
+                <option value="tenant">Tenant (Student seeker)</option>
+                <option value="owner">Property Owner</option>
+                <option value="agent">Property Agent</option>
+              </select>
+            </label>
+          </div>
+          <p class="tiny muted">Your phone number is stored privately and only shared with accepted housemates or displayed on property listings you post.</p>
+        </div>
+
+        <label>
+          Password <span class="req">*</span>
+          <div class="password-wrap">
+            <input id="authPassword" type="password" minlength="6" autocomplete="current-password" required placeholder="At least 6 characters">
+            <button type="button" class="pw-toggle" id="togglePasswordBtn" aria-label="Show password">Show</button>
+          </div>
+        </label>
+
+        <div id="loginHelpers" class="login-helpers">
+          <button type="button" class="text-link" id="forgotPasswordBtn">Forgot password?</button>
+        </div>
+
+        <button class="btn btn-primary full-width" id="authSubmit" type="submit">Sign in</button>
+      </form>
+
+      <p class="switch-auth">
+        <span id="switchPrompt">New to AHS?</span>
+        <button class="text-link" id="switchAuth" type="button">Create account</button>
+      </p>
+      <p id="authDemoNote" class="tiny muted hidden" style="text-align:center">Demo mode active: new demo accounts stay locally in your browser session.</p>
+    </div>
+  </dialog>
+
+  <!-- Create / Edit Property Listing Dialog (SRS 4.3) -->
+  <dialog id="propertyDialog" class="modal modal-wide" aria-labelledby="propertyDialogTitle">
+    <div class="modal-close-row">
+      <button type="button" class="icon-button" data-close-dialog="propertyDialog" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-content">
+      <span class="eyebrow">PROPERTY LISTING UPLOADER · SELANGOR RENTAL ONLY</span>
+      <h2 id="propertyDialogTitle">Post a rental property</h2>
+
+      <div id="propertyErrorBox" class="form-alert hidden" role="alert"></div>
+
+      <form id="propertyForm" class="stack-form" novalidate>
+        <input type="hidden" id="editPropertyId">
+
+        <label>
+          Property title <span class="req">*</span>
+          <input id="pTitle" required maxlength="100" placeholder="e.g. Furnished Master Room near MRT UPM">
+        </label>
+
+        <div class="two-fields">
+          <label>
+            Monthly rent (RM) <span class="req">*</span>
+            <input id="pPrice" type="number" min="1" step="1" required placeholder="e.g. 550">
+          </label>
+          <label>
+            House type <span class="req">*</span>
+            <select id="pType" required>
+              <option value="Room">Room</option>
+              <option value="Studio">Studio</option>
+              <option value="Apartment">Apartment</option>
+              <option value="Condominium">Condominium</option>
+              <option value="Terrace House">Terrace House</option>
+              <option value="Townhouse">Townhouse</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="three-fields">
+          <label>
+            Selangor town / area <span class="req">*</span>
+            <select id="pArea" required></select>
+          </label>
+          <label>
+            Size (sq ft) <span class="req">*</span>
+            <input id="pSqft" type="number" min="50" step="1" required placeholder="e.g. 850">
+          </label>
+          <label>
+            Bedrooms <span class="req">*</span>
+            <input id="pBedrooms" type="number" min="0" max="20" value="1" required>
+          </label>
+        </div>
+
+        <div class="two-fields">
+          <label>
+            Street / Residence name <span class="req">*</span>
+            <input id="pAddress" required maxlength="140" placeholder="e.g. Univ 360 Place, Jalan Raya 2">
+          </label>
+          <label>
+            WhatsApp contact number <span class="req">*</span>
+            <input id="pPhone" type="tel" required placeholder="Enter your own number (e.g. 01X-XXXXXXX)">
+          </label>
+        </div>
+
+        <div class="two-fields">
+          <label>
+            Availability status
+            <select id="pStatus">
+              <option value="Available">Available</option>
+              <option value="Pending">Viewing / Pending</option>
+              <option value="Rented">Rented out</option>
+            </select>
+          </label>
+          <label>
+            Service &amp; State (Locked)
+            <input type="text" value="Rental Only · Selangor, Malaysia" disabled>
+          </label>
+        </div>
+
+        <fieldset class="chip-fieldset">
+          <legend>Amenities</legend>
+          <div id="amenitiesChips" class="chip-grid"></div>
+        </fieldset>
+
+        <fieldset class="chip-fieldset">
+          <legend>Facilities</legend>
+          <div id="facilitiesChips" class="chip-grid"></div>
+        </fieldset>
+
+        <fieldset class="chip-fieldset">
+          <legend>Nearby public transport</legend>
+          <div id="transportChips" class="chip-grid"></div>
+          <input id="pTransportNote" type="text" maxlength="120" placeholder="Optional details, e.g. 5-min walk to MRT UPM Gate A" class="mt-sm">
+        </fieldset>
+
+        <label>
+          Description <span class="req">*</span>
+          <textarea id="pDescription" rows="3" required maxlength="1000" placeholder="Describe furnishing, deposit terms, house rules, and utility arrangements."></textarea>
+        </label>
+
+        <!-- Multi-photo Uploader with Preview (SRS 4.3.2 / 4.3.3 REQ-3,4,5) -->
+        <div>
+          <span class="label-text">Property photos <span class="req">*</span> (at least 1, max 6 · JPEG, PNG, or WebP · max 5 MB each)</span>
+          <label class="dropzone" id="photoDropzone">
+            <input id="pPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            <strong>Click to upload photos</strong>
+            <span class="tiny muted">or drag &amp; drop images here</span>
+          </label>
+          <div id="photoPreviewGrid" class="photo-preview-grid"></div>
+        </div>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="pConfirmGenuine" required>
+          <span>I confirm this is a genuine <strong>rental property in Selangor, Malaysia</strong> and my contact number may be shown for tenant WhatsApp inquiries.</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-dialog="propertyDialog">Cancel</button>
+          <button class="btn btn-primary" id="propertySubmitBtn" type="submit">Publish listing</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Report Suspicious Listing Dialog (SRS 5.2) -->
+  <dialog id="reportDialog" class="modal" aria-labelledby="reportTitle">
+    <div class="modal-close-row">
+      <button type="button" class="icon-button" data-close-dialog="reportDialog" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-content">
+      <span class="eyebrow">SAFETY &amp; REPORTING</span>
+      <h2 id="reportTitle">Report suspicious listing</h2>
+      <p class="modal-sub" id="reportListingName"></p>
+      <form id="reportForm" class="stack-form">
+        <input type="hidden" id="reportPropertyId">
+        <label>
+          Reason for reporting <span class="req">*</span>
+          <select id="reportReason" required>
+            <option value="">Select a reason…</option>
+            <option value="Suspected scam / fake listing">Suspected scam / fake listing</option>
+            <option value="Misleading price or photos">Misleading price or photos</option>
+            <option value="Unit already rented / outdated">Unit already rented / outdated</option>
+            <option value="Not a Selangor rental property">Not a Selangor rental property</option>
+            <option value="Inappropriate content or harassment">Inappropriate content or harassment</option>
+          </select>
+        </label>
+        <label>
+          Additional details
+          <textarea id="reportDetails" rows="3" maxlength="500" placeholder="Share any details that help review this listing."></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-dialog="reportDialog">Cancel</button>
+          <button type="submit" class="btn btn-danger">Submit report</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- In-app Confirm Dialog (replaces browser confirm()) -->
+  <dialog id="confirmDialog" class="modal modal-sm" aria-labelledby="confirmTitle">
+    <div class="modal-content" style="padding-top:26px">
+      <h2 id="confirmTitle">Please confirm</h2>
+      <p id="confirmMessage" class="muted"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Inactivity Warning Dialog (SRS 5.3.6) -->
+  <dialog id="idleDialog" class="modal modal-sm" aria-labelledby="idleTitle">
+    <div class="modal-content" style="padding-top:26px">
+      <span class="eyebrow">SESSION SECURITY</span>
+      <h2 id="idleTitle">Still there?</h2>
+      <p class="muted">For your security, inactive accounts sign out automatically. You will be signed out in <strong id="idleCountdown">120</strong> seconds.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="idleSignOutBtn">Sign out now</button>
+        <button type="button" class="btn btn-primary" id="idleStayBtn">Stay signed in</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Online Help & Safety Guide Dialog (SRS 2.6 & 5.2) -->
+  <dialog id="helpDialog" class="modal modal-wide" aria-labelledby="helpTitle">
+    <div class="modal-close-row">
+      <button type="button" class="icon-button" data-close-dialog="helpDialog" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-content">
+      <span class="eyebrow">ONLINE HELP &amp; QUICK START GUIDE</span>
+      <h2 id="helpTitle">Using Affordable Housing System (AHS)</h2>
+      <div class="help-sections">
+        <div class="help-card">
+          <h3>For Undergraduate Students (Tenants)</h3>
+          <ol>
+            <li><strong>Register:</strong> Choose the <em>Tenant</em> role with a unique User ID, email, and WhatsApp number.</li>
+            <li><strong>Complete your profile:</strong> Set your monthly budget, preferred Selangor area, housing type, and living habits.</li>
+            <li><strong>Search rentals:</strong> Use area, min/max rent, house type, bedrooms, and MRT/KTM/LRT filters. Click <strong>Reset</strong> anytime.</li>
+            <li><strong>Find housemates:</strong> Send a connection request. Phone numbers remain strictly hidden until the receiver accepts.</li>
+            <li><strong>Combine budgets:</strong> Add accepted housemates inside <em>Budget</em> or <em>Housemates</em> to search higher-value shared units.</li>
+          </ol>
+        </div>
+        <div class="help-card">
+          <h3>For Property Owners &amp; Agents</h3>
+          <ol>
+            <li><strong>Role-based posting:</strong> Only accounts registered as <em>Property Owner</em> or <em>Property Agent</em> can create, edit, or delete listings.</li>
+            <li><strong>Scope:</strong> Listings must be <strong>rental properties in Selangor, Malaysia</strong> only.</li>
+            <li><strong>Photos:</strong> Upload 1 to 6 images (JPEG, PNG, or WebP, max 5 MB per photo) alongside price, area, sq ft, amenities, facilities, and nearby public transport.</li>
+            <li><strong>Keep updated:</strong> Mark listings as <em>Pending</em> or <em>Rented</em> from your Dashboard so students see accurate availability.</li>
+          </ol>
+        </div>
+        <div class="help-card help-safety">
+          <h3>Safety &amp; Anti-Scam Checklist</h3>
+          <ul>
+            <li>Never pay a booking fee or security deposit before viewing the unit or verifying ownership documents.</li>
+            <li>Arrange first-time viewings or housemate meetups in bright, public locations (e.g., campus cafe or lobby) and tell a friend.</li>
+            <li>Listings un-updated for over 60 days carry an outdated-info badge — confirm availability directly first.</li>
+            <li>Use the <strong>Report listing</strong> button on any Property Details page to flag suspicious posts.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close-dialog="helpDialog">Got it</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Safe WhatsApp Preview Dialog for Demo / Placeholder Numbers -->
+  <dialog id="demoWaDialog" class="modal modal-sm" aria-labelledby="demoWaTitle">
+    <div class="modal-close-row">
+      <button type="button" class="icon-button" data-close-dialog="demoWaDialog" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-content">
+      <span class="eyebrow">DEMO MODE · NO EXTERNAL CHAT SENT</span>
+      <h2 id="demoWaTitle">WhatsApp preview</h2>
+      <p class="modal-sub">Demo accounts use masked placeholder numbers so you never accidentally message a real person.</p>
+      <div class="budget-row"><span>Recipient</span><strong id="demoWaRecipient"></strong></div>
+      <div class="budget-row"><span>Number</span><strong id="demoWaNumber"></strong></div>
+      <label class="mt-sm">
+        Pre-filled message (preview)
+        <textarea id="demoWaMessage" rows="4" readonly></textarea>
+      </label>
+      <p class="tiny muted" style="margin:10px 0 0">Once Firebase is connected, live <code>https://wa.me/60…</code> links activate only for real phone numbers entered by registered users.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="demoWaCopyBtn">Copy message</button>
+        <button type="button" class="btn btn-primary" data-close-dialog="demoWaDialog">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
